@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Protocolo Pré-Voo – Prontidão Cognitiva</title>
+<style>
+  :root{
+    --bg:#0b1117; --panel:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#38bdf8; --good:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b1117,#0a0f14);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu;color:var(--text)}
+  .wrap{max-width:960px;margin:0 auto;padding:24px}
+  .card{background:var(--panel);border:1px solid #1f2937;border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1,h2,h3{margin:0 0 12px 0}
+  h1{font-size:28px}
+  h2{font-size:22px;color:#cbd5e1}
+  p{color:var(--muted)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .col{flex:1 1 260px}
+  label{display:block;margin:8px 0 6px;color:#cbd5e1}
+  input,select,button{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #263241;background:#0b1320;color:var(--text)}
+  input:focus,select:focus,button:focus{outline:2px solid var(--accent);outline-offset:2px}
+  button{background:linear-gradient(180deg,#0ea5e9,#0284c7);border:0;font-weight:600;cursor:pointer}
+  button.secondary{background:#111827;border:1px solid #334155}
+  button.ghost{background:transparent;border:1px dashed #334155}
+  .center{text-align:center}
+  .muted{color:var(--muted);font-size:14px}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid #334155;color:#cbd5e1}
+  .flex-center{display:flex;align-items:center;justify-content:center}
+  .timer{font-variant-numeric:tabular-nums;font-size:32px;margin:8px 0 0}
+  .big{font-size:64px;font-weight:800;letter-spacing:1px}
+  .stim{user-select:none}
+  .grid{display:grid;gap:12px}
+  .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .progress{height:10px;background:#0b1320;border-radius:999px;overflow:hidden;border:1px solid #334155}
+  .progress > div{height:100%;background:linear-gradient(90deg,#22d3ee,#60a5fa);width:0%}
+  .kbd{display:inline-block;padding:2px 8px;border:1px solid #475569;border-radius:6px;background:#0b1320;color:#e2e8f0;font-size:12px}
+  .score-chip{padding:8px 12px;border-radius:10px;border:1px solid #334155}
+  .chip-good{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}
+  .chip-warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+  .chip-bad{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 8px;border-bottom:1px solid #1f2937;text-align:left;font-variant-numeric:tabular-nums}
+  .ghost-panel{border:1px dashed #334155;padding:12px;border-radius:12px}
+  .hidden{display:none !important}
+  .respond-wrap{margin-top:12px}
+  .respond{width:100%;padding:18px;border-radius:14px;border:1px solid #334155;background:#0b1320;font-weight:700}
+  .callout{background:#0b1320;border:1px solid #334155;border-radius:12px;padding:12px}
+  .small{font-size:12px;color:#9ca3af}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- INTRO -->
+    <div class="card" id="screen-intro">
+      <h1>Protocolo Pré-Voo – Prontidão Cognitiva</h1>
+      <p>Sequência rápida (≈ 5 min): <b>Go/No-Go</b> → <b>PVT</b> → <b>Stroop</b> → <b>KSS</b>. Gera score verde/amarelo/vermelho, relatório CSV e agora compara com a <b>média pessoal</b> do piloto neste dispositivo.</p>
+      <div class="row">
+        <div class="col">
+          <label>Piloto / Matrícula</label>
+          <input id="pilotId" placeholder="ex.: P-042" />
+        </div>
+        <div class="col">
+          <label>Horas de sono na última noite</label>
+          <select id="sleepHours">
+            <option value="">Selecione…</option>
+            <option>≤4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>≥9</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Tempo acordado (h)</label>
+          <select id="awakeHours">
+            <option value="">Selecione…</option>
+            <option>≤1</option><option>2-4</option><option>5-8</option><option>9-12</option><option>≥13</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Ingestão de cafeína (últimas 6h)</label>
+          <select id="caffeine">
+            <option value="">Selecione…</option>
+            <option>Nenhuma</option><option>Baixa</option><option>Média</option><option>Alta</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <button id="startBtn">Iniciar Protocolo (≈5 min)</button>
+        </div>
+        <div class="col">
+          <button class="secondary" id="exportBtn">Exportar CSV</button>
+        </div>
+        <div class="col">
+          <button class="ghost" id="clearBtn">Limpar histórico local</button>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:12px">
+        Controles: <span class="kbd">ESPAÇO</span> <i>ou</i> <b>botão “Responder (toque)”</b> nos testes de reação. Clique nos botões de cor no Stroop.
+      </p>
+      <div class="progress" style="margin-top:16px"><div id="progress"></div></div>
+    </div>
+
+    <!-- RUNNER SCREEN -->
+    <div class="card hidden" id="screen-run">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <h2 id="phaseTitle">Preparando…</h2>
+        <span class="badge" id="phaseBadge">00%</span>
+      </div>
+      <p class="muted" id="phaseDesc">Siga as instruções na tela. Responda com precisão, não com pressa.</p>
+
+      <!-- Bloco de instruções por fase -->
+      <div id="phase-instructions" class="callout hidden" style="margin:12px 0"></div>
+
+      <div class="flex-center" style="min-height:240px">
+        <div class="center">
+          <div id="stimulus" class="stim big">+</div>
+          <div class="timer" id="timer">00:00</div>
+
+          <!-- Botão de resposta para mobile -->
+          <div id="respondContainer" class="respond-wrap hidden">
+            <button id="respondBtn" class="respond">Responder (toque)</button>
+            <div class="small">Equivalente à tecla <span class="kbd">ESPAÇO</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-3">
+        <button class="secondary" id="abortBtn">Abortar protocolo</button>
+        <button id="skipBtn">Pular esta fase</button>
+        <button class="ghost" id="helpBtn">Ver instruções</button>
+      </div>
+    </div>
+
+    <!-- RESULTS SCREEN -->
+    <div class="card hidden" id="screen-results">
+      <h2>Resultado – Prontidão</h2>
+      <p class="muted">Resumo do piloto e métricas por teste. Valores cronometrados em milissegundos (ms).</p>
+      <div class="grid cols-2" style="margin-bottom:12px">
+        <div class="ghost-panel" id="pilotMeta"></div>
+        <div class="ghost-panel" id="readinessChip"></div>
+      </div>
+
+      <!-- Comparação com a média pessoal -->
+      <div class="ghost-panel" id="personalAvgPanel" style="margin-bottom:12px"></div>
+
+      <table>
+        <thead>
+          <tr><th>Teste</th><th>Métrica principal</th><th>Erros</th><th>Outras métricas</th></tr>
+        </thead>
+        <tbody id="resultsTable"></tbody>
+      </table>
+      <div class="row" style="margin-top:16px">
+        <div class="col"><button id="exportBtn2">Exportar CSV</button></div>
+        <div class="col"><button class="secondary" id="newRunBtn">Novo protocolo</button></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // ---- UTIL ----
+  const $ = sel => document.querySelector(sel);
+  const pad = n => n.toString().padStart(2,'0');
+  const fmtMs = n => `${Math.round(n)} ms`;
+  const now = () => performance.now();
+  const sleep = ms => new Promise(r=>setTimeout(r,ms));
+  const rand = (a,b)=> a + Math.random()*(b-a);
+  const shuffle = arr => arr.sort(()=>Math.random()-0.5);
+
+  const screens = {intro:'#screen-intro', run:'#screen-run', results:'#screen-results'};
+  function show(id){ Object.values(screens).forEach(s=>$(s).classList.add('hidden')); $(id).classList.remove('hidden'); }
+
+  function csvEscape(v){ if(v==null) return ''; const s=String(v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+  function download(name, text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'})); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
+
+  function updateProgress(pct){ $('#progress').style.width = `${pct}%`; $('#phaseBadge').textContent = `${pad(Math.min(99,Math.round(pct)))}%`; }
+  function setTimer(ms){ const s=Math.floor(ms/1000); $('#timer').textContent = `${pad(Math.floor(s/60))}:${pad(s%60)}`; }
+
+  // ---- STORAGE ----
+  const LSKEY = 'preflight_cog_runs_v1';
+  const historyLoad = ()=> JSON.parse(localStorage.getItem(LSKEY) || '[]');
+  const historySave = runs => localStorage.setItem(LSKEY, JSON.stringify(runs));
+
+  $('#exportBtn').onclick = exportCSV; $('#exportBtn2').onclick = exportCSV;
+  $('#clearBtn').onclick = ()=>{ if(confirm('Limpar histórico salvo neste dispositivo?')) historySave([]); };
+
+  function exportCSV(){
+    const rows = historyLoad();
+    if(!rows.length){ alert('Sem dados locais para exportar.'); return; }
+    const headers = Object.keys(rows[0]);
+    const csv = [headers.join(',')].concat(rows.map(r=>headers.map(h=>csvEscape(r[h])).join(','))).join('\n');
+    const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+    download(`protocolo-prevoo-${ts}.csv`, csv);
+  }
+
+  // ---- FASES / CONTEXTO ----
+  const ctx = { meta:{}, results:{}, order:['gng','pvt','stroop','kss'] };
+  let lastInstructionHTML = ''; // para reabrir com "Ver instruções"
+  let respondHandler = null;    // handler único para botão/tecla
+
+  $('#startBtn').onclick = async ()=>{
+    const pilotId = $('#pilotId').value.trim(); if(!pilotId){ alert('Informe Piloto/Matrícula.'); return; }
+    ctx.meta = {
+      pilotId,
+      sleepHours: $('#sleepHours').value || 'nd',
+      awakeHours: $('#awakeHours').value || 'nd',
+      caffeine: $('#caffeine').value || 'nd',
+      startedAt: new Date().toISOString()
+    };
+    ctx.results = {};
+    show(screens.run); updateProgress(0);
+    await runProtocol();
+  };
+
+  $('#abortBtn').onclick = ()=>{ if(confirm('Abortar protocolo?')) location.reload(); };
+  $('#skipBtn').onclick = ()=> ctx._skip = true;
+  $('#newRunBtn').onclick = ()=> location.reload();
+  $('#helpBtn').onclick = ()=>{ if(lastInstructionHTML){ $('#phase-instructions').innerHTML = lastInstructionHTML; $('#phase-instructions').classList.remove('hidden'); } };
+
+  async function runProtocol(){
+    const phases = {
+      gng: runGoNoGo, // ~60s
+      pvt: runPVT,    // ~90s
+      stroop: runStroop, // ~60s
+      kss: runKSS     // ~20s
+    };
+    const totalWeight = 60+90+60+20; let acc=0;
+    for(const key of ctx.order){
+      ctx._skip=false;
+      const w = key==='gng'?60:key==='pvt'?90:key==='stroop'?60:20;
+      await phases[key](pct=>updateProgress(Math.min(99, (acc + pct*w)/totalWeight*100)));
+      acc += w;
+      if(ctx._aborted) return;
+    }
+    finalize();
+  }
+
+  // ---- INSTRUÇÕES POR FASE ----
+  async function showInstructions({title, html, showRespondBtn=false, startLabel='Começar teste'}){
+    setUI(title, 'Leia com atenção as instruções abaixo e toque em “'+startLabel+'”.', '+');
+    const box = $('#phase-instructions');
+    lastInstructionHTML = html;
+    box.innerHTML = html + `<div style="margin-top:12px"><button id="startPhaseBtn">${startLabel}</button></div>`;
+    box.classList.remove('hidden');
+
+    $('#respondContainer').classList.toggle('hidden', !showRespondBtn);
+    return new Promise(resolve=>{
+      $('#startPhaseBtn').onclick = ()=>{
+        box.classList.add('hidden');
+        resolve();
+      };
+    });
+  }
+
+  function attachRespond(handler){
+    // remove anterior
+    if(respondHandler){
+      document.removeEventListener('keydown', respondHandler);
+      $('#respondBtn').removeEventListener('click', respondHandler);
+    }
+    respondHandler = (e)=>{
+      if(e instanceof KeyboardEvent){
+        if(e.code!=="Space") return;
+        e.preventDefault();
+        handler();
+      } else {
+        handler();
+      }
+    };
+    document.addEventListener('keydown', respondHandler);
+    $('#respondBtn').addEventListener('click', respondHandler);
+  }
+
+  function detachRespond(){
+    if(respondHandler){
+      document.removeEventListener('keydown', respondHandler);
+      $('#respondBtn').removeEventListener('click', respondHandler);
+      respondHandler = null;
+    }
+  }
+
+  // ---- Go/No-Go ----
+  async function runGoNoGo(onpct){
+    await showInstructions({
+      title:'Go/No-Go (≈60s) – Instruções',
+      showRespondBtn:true,
+      html: `
+        <ul class="muted">
+          <li>Responda <b>apenas quando o estímulo for VERDE</b> (“GO”).</li>
+          <li><b>Não responda</b> quando for <span style="color:#ef4444">VERMELHO</span> (“NO”).</li>
+          <li>Use a tecla <span class="kbd">ESPAÇO</span> <b>ou</b> o botão <b>Responder (toque)</b>.</li>
+          <li>Foque na precisão; respostas muito tardias contam como omissão.</li>
+        </ul>
+      `,
+      startLabel:'Começar Go/No-Go'
+    });
+
+    setUI('Go/No-Go (60s)','Pressione <b>ESPAÇO</b> ou o <b>botão</b> quando for <b style="color:#22c55e">VERDE</b>. Não responda no <b style="color:#ef4444">VERMELHO</b>. 70% Go / 30% No-Go.', 'GO/NO');
+
+    const dur = 60000; const start = now(); let nextStimAt = 0; let current=null; let responded=false;
+    const rts=[]; let commissions=0, omissions=0, totalGo=0, totalNoGo=0;
+
+    function present(){
+      if(Math.random()>0.3){ // GO
+        current = {type:'go', t: now()};
+        $('#stimulus').style.color = '#22c55e';
+        $('#stimulus').textContent = 'GO';
+        totalGo++;
+      } else {
+        current = {type:'nogo', t: now()};
+        $('#stimulus').style.color = '#ef4444';
+        $('#stimulus').textContent = 'NO';
+        totalNoGo++;
+      }
+      responded=false;
+    }
+    function clearStim(){ $('#stimulus').style.color='#cbd5e1'; $('#stimulus').textContent='+'; current=null; }
+
+    attachRespond(()=>{ if(!current || responded) return; const rt = now()-current.t;
+      if(current.type==='go'){ rts.push(rt); clearStim(); } else { commissions++; clearStim(); }
+      responded=true;
+    });
+
+    while(now()-start < dur && !ctx._skip){
+      const remain = dur - (now()-start); setTimer(remain);
+      if(!current && now()>=nextStimAt){ present(); nextStimAt = now()+rand(700,1300); }
+      if(current && now()-current.t>1200){
+        if(current.type==='go' && !responded){ omissions++; }
+        clearStim();
+      }
+      await sleep(25); onpct((now()-start)/dur*100);
+    }
+    detachRespond(); clearStim();
+
+    const medianRT = rts.length? quantile(rts,0.5):NaN;
+    ctx.results.gng = { medianRT, meanRT: avg(rts), n:rts.length, commissions, omissions, totalGo, totalNoGo };
+  }
+
+  // ---- PVT (curto) ----
+  async function runPVT(onpct){
+    await showInstructions({
+      title:'PVT – Vigilância (≈90s) – Instruções',
+      showRespondBtn:true,
+      html: `
+        <ul class="muted">
+          <li>Observe o ponto. Quando o contador <b>começar a subir</b>, responda <b>imediatamente</b>.</li>
+          <li>Use <span class="kbd">ESPAÇO</span> ou o botão <b>Responder (toque)</b>.</li>
+          <li>Responder <b>antes</b> do contador iniciar conta como <b>antecipação</b>.</li>
+          <li>Respostas &gt; 500 ms contam como <b>lapso</b>.</li>
+        </ul>
+      `,
+      startLabel:'Começar PVT'
+    });
+
+    setUI('PVT – Vigilância (90s)','Responda assim que o contador começar a subir. Evite antecipações.', '000');
+
+    const dur = 90000; const start = now();
+    const rts=[]; let lapses=0, falseStarts=0; let waiting=false; let stimT=0;
+
+    function showClock(){ $('#stimulus').style.color='#e5e7eb'; $('#stimulus').textContent = Math.floor((now()-stimT)).toString(); }
+    function scheduleNext(){ waiting=true; $('#stimulus').style.color='#64748b'; $('#stimulus').textContent='•'; stimT=0; const isi = rand(1500,4000); setTimeout(()=>{ waiting=false; stimT=now(); }, isi); }
+
+    attachRespond(()=>{
+      if(waiting){ falseStarts++; }
+      else if(stimT){
+        const rt = now()-stimT; rts.push(rt);
+        if(rt>500) lapses++;
+        scheduleNext();
+      }
+    });
+
+    scheduleNext();
+    while(now()-start < dur && !ctx._skip){
+      const remain = dur-(now()-start); setTimer(remain);
+      if(stimT) showClock();
+      await sleep(25); onpct((now()-start)/dur*100);
+    }
+    detachRespond();
+
+    ctx.results.pvt = { medianRT: rts.length?quantile(rts,0.5):NaN, meanRT: avg(rts), n:rts.length, lapses, falseStarts };
+  }
+
+  // ---- Stroop ----
+  async function runStroop(onpct){
+    await showInstructions({
+      title:'Stroop (≈60s) – Instruções',
+      html: `
+        <ul class="muted">
+          <li>Clique a <b>cor da tinta</b>, <u>não</u> a palavra escrita.</li>
+          <li>Os botões de cores ficam logo abaixo; foque nos itens incongruentes.</li>
+        </ul>
+      `,
+      startLabel:'Começar Stroop'
+    });
+
+    setUI('Stroop (60s)','Clique a <b>cor da tinta</b>, não a palavra. Foque nos itens incongruentes.', '');
+    const dur=60000; const start=now(); const colors=[{name:'VERDE',hex:'#22c55e'},{name:'AZUL',hex:'#60a5fa'},{name:'AMARELO',hex:'#f59e0b'},{name:'VERMELHO',hex:'#ef4444'}];
+
+    // Render botões (limpa remanescentes)
+    $('#phaseDesc').querySelectorAll('[data-cbtn]').forEach(el=>el.remove());
+    const btnsHTML = `<div class="grid cols-4" style="margin-top:12px">${colors.map((c,i)=>`<button class="secondary" data-cbtn="${i}" style="border-color:${c.hex}">${c.name}</button>`).join('')}</div>`;
+    $('#phaseDesc').insertAdjacentHTML('beforeend', btnsHTML);
+
+    let trials=0, correct=0, errors=0; const rts=[]; let target=null;
+
+    function present(){
+      const word = colors[Math.floor(Math.random()*colors.length)];
+      const ink = shuffle(colors.slice())[0];
+      target = {correct: ink.name, t: now(), incong: word.name!==ink.name};
+      $('#stimulus').style.color = ink.hex; $('#stimulus').textContent = word.name;
+    }
+
+    function onClick(e){
+      const idx=e.target.getAttribute('data-cbtn'); if(idx==null) return;
+      const choice=colors[+idx].name; if(!target) return;
+      const rt=now()-target.t; rts.push(rt);
+      if(choice===target.correct){ correct++; } else { errors++; }
+      trials++; present();
+    }
+
+    document.querySelectorAll('[data-cbtn]').forEach(b=>b.addEventListener('click',onClick));
+    present();
+    while(now()-start<dur && !ctx._skip){ setTimer(dur-(now()-start)); await sleep(25); onpct((now()-start)/dur*100); }
+    document.querySelectorAll('[data-cbtn]').forEach(b=>b.removeEventListener('click',onClick));
+    ctx.results.stroop = { trials, correct, errors, acc: trials?correct/trials:0, medianRT: rts.length?quantile(rts,0.5):NaN, meanRT: avg(rts) };
+  }
+
+  // ---- KSS ----
+  async function runKSS(onpct){
+    await showInstructions({
+      title:'KSS – Sonolência (≈20s) – Instruções',
+      html: `
+        <ul class="muted">
+          <li>Selecione seu nível de sonolência <b>neste momento</b> (1=alerta; 9=quase dormindo).</li>
+        </ul>
+      `,
+      startLabel:'Responder KSS'
+    });
+
+    setUI('KSS – Sonolência (20s)','Escolha seu nível de sonolência agora (1=alerta; 9=quase dormindo).', '');
+    $('#stimulus').innerHTML = `<div class="grid cols-4">${Array.from({length:9},(_,i)=>i+1).map(n=>`<button class="secondary" data-kss="${n}">${n}</button>`).join('')}</div>`;
+    const start=now(); let chosen=null;
+    function onClick(e){ const v=e.target.getAttribute('data-kss'); if(!v) return; chosen=+v; }
+    document.querySelectorAll('[data-kss]').forEach(b=>b.addEventListener('click',onClick));
+    while(now()-start<20000 && !ctx._skip && chosen==null){ setTimer(20000-(now()-start)); await sleep(50); onpct((now()-start)/20000*100); }
+    document.querySelectorAll('[data-kss]').forEach(b=>b.removeEventListener('click',onClick));
+    ctx.results.kss = { score: chosen ?? NaN };
+  }
+
+  // ---- Final Score & Report ----
+  function finalize(){
+    // Composite scoring (0-100). Lower RTs and fewer errors => maior score.
+    const r = ctx.results;
+    const norm = {
+      gng_rt: scaleInv(r.gng.medianRT, 250, 600), // 1 bom / 0 ruim
+      gng_err: scaleInv(r.gng.commissions + r.gng.omissions, 0, 6),
+      pvt_rt: scaleInv(r.pvt.medianRT, 280, 650),
+      pvt_lapse: scaleInv(r.pvt.lapses, 0, 4),
+      stroop_acc: clamp(r.stroop.acc ?? 0,0,1),
+      stroop_rt: scaleInv(r.stroop.medianRT, 600, 1400),
+      kss: scaleInv((r.kss.score||9), 1, 9) // 1 melhor, 9 pior
+    };
+    const weights = { gng_rt:.18, gng_err:.12, pvt_rt:.18, pvt_lapse:.12, stroop_acc:.16, stroop_rt:.14, kss:.10 };
+    let composite = 0; for(const k in weights){ composite += (norm[k]??0)*weights[k]; }
+    const score = Math.round(composite*100);
+    const band = score>=75? 'verde' : score>=60? 'amarelo' : 'vermelho';
+
+    // Persist row
+    const row = {
+      timestamp: new Date().toISOString(),
+      pilotId: ctx.meta.pilotId,
+      sleepHours: ctx.meta.sleepHours,
+      awakeHours: ctx.meta.awakeHours,
+      caffeine: ctx.meta.caffeine,
+      gng_medianRT: round0(r.gng.medianRT), gng_commissions:r.gng.commissions||0, gng_omissions:r.gng.omissions||0,
+      pvt_medianRT: round0(r.pvt.medianRT), pvt_lapses:r.pvt.lapses||0, pvt_falseStarts:r.pvt.falseStarts||0,
+      stroop_acc: num(r.stroop.acc,2), stroop_medianRT: round0(r.stroop.medianRT), stroop_errors:r.stroop.errors||0,
+      kss: r.kss.score||'',
+      score, band
+    };
+    const arr = historyLoad(); arr.push(row); historySave(arr);
+
+    // Render meta
+    const pilotMeta = `
+      <div class="grid cols-2">
+        <div><div class="muted">Piloto</div><div class="score-chip">${ctx.meta.pilotId}</div></div>
+        <div><div class="muted">Sono</div><div class="score-chip">${ctx.meta.sleepHours} h</div></div>
+        <div><div class="muted">Tempo acordado</div><div class="score-chip">${ctx.meta.awakeHours}</div></div>
+        <div><div class="muted">Cafeína</div><div class="score-chip">${ctx.meta.caffeine}</div></div>
+      </div>`;
+    $('#pilotMeta').innerHTML = pilotMeta;
+
+    const chipClass = band==='verde'?'chip-good':band==='amarelo'?'chip-warn':'chip-bad';
+    const advice = band==='verde' ? 'Apto do ponto de vista cognitivo (triagem).'
+      : band==='amarelo' ? 'Atenção: desempenho abaixo do esperado. Reavaliar no briefing.'
+      : 'Não recomendado sem reavaliação médica/operacional.';
+    $('#readinessChip').innerHTML = `
+      <div class="score-chip ${chipClass}" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+        <div>
+          <div class="muted">Score de prontidão</div>
+          <div style="font-size:28px;font-weight:800">${score}</div>
+        </div>
+        <div style="text-transform:uppercase;letter-spacing:.6px">${band}</div>
+      </div>
+      <p class="muted" style="margin-top:8px">${advice}</p>`;
+
+    // Tabela principal
+    const rt = (v)=> isFinite(v)?fmtMs(v):'—';
+    const pct = (x)=> isFinite(x)? (Math.round(x*100)+'%') : '—';
+    const rows = [
+      ['Go/No-Go', rt(r.gng.medianRT), `${r.gng.commissions} comissões, ${r.gng.omissions} omissões`, `amostras=${r.gng.n}`],
+      ['PVT', rt(r.pvt.medianRT), `${r.pvt.falseStarts} antecipações, ${r.pvt.lapses} lapsos (>500ms)`, `amostras=${r.pvt.n}`],
+      ['Stroop', pct(r.stroop.acc), `${r.stroop.errors} erros`, `RT mediana=${rt(r.stroop.medianRT)} | n=${r.stroop.trials}`],
+      ['KSS', `Nível ${r.kss.score ?? '—'}`, '—', '1=alerta • 9=quase dormindo']
+    ];
+    $('#resultsTable').innerHTML = rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+    // ---- Média pessoal e alerta ----
+    renderPersonalAverages(row);
+
+    show(screens.results); updateProgress(100);
+  }
+
+  function renderPersonalAverages(current){
+    const all = historyLoad().filter(x=>x.pilotId===current.pilotId);
+    // remove a última inserção para média histórica "até antes"
+    const prev = all.slice(0, -1);
+    const panel = $('#personalAvgPanel');
+
+    if(prev.length===0){
+      panel.innerHTML = `<b>Comparativo pessoal:</b> primeira medição local para <b>${current.pilotId}</b>. As próximas execuções compararão com a sua média.`;
+      return;
+    }
+
+    function mean(arr, k){ const vals = arr.map(x=>+x[k]).filter(v=>isFinite(v)); return vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : NaN; }
+
+    const avg_gng = mean(prev,'gng_medianRT');
+    const avg_pvt = mean(prev,'pvt_medianRT');
+    const avg_stroop = mean(prev,'stroop_acc'); // 0..1
+    const avg_score = mean(prev,'score');
+
+    function compRT(label, cur, avg){
+      if(!isFinite(cur) || !isFinite(avg)) return `<div>${label}: —</div>`;
+      const perc = ((cur-avg)/avg)*100;
+      const tag = Math.abs(perc)<=5 ? 'dentro da média' : (perc>5 ? 'pior que a média' : 'melhor que a média');
+      const chip = perc>5 ? 'chip-bad' : (Math.abs(perc)<=5 ? 'chip-warn' : 'chip-good');
+      return `<div class="score-chip ${chip}">${label}: ${fmtMs(cur)} · média ${fmtMs(avg)} · ${perc>0?'+':''}${perc.toFixed(1)}% · <b>${tag}</b></div>`;
+    }
+    function compACC(label, cur, avg){
+      if(!isFinite(cur) || !isFinite(avg)) return `<div>${label}: —</div>`;
+      const perc = ((cur-avg)/avg)*100;
+      const tag = Math.abs(perc)<=5 ? 'dentro da média' : (perc< -5 ? 'pior que a média' : 'melhor que a média'); // menor acc = pior
+      const chip = perc< -5 ? 'chip-bad' : (Math.abs(perc)<=5 ? 'chip-warn' : 'chip-good');
+      return `<div class="score-chip ${chip}">${label}: ${(cur*100).toFixed(0)}% · média ${(avg*100).toFixed(0)}% · ${perc>0?'+':''}${perc.toFixed(1)}% · <b>${tag}</b></div>`;
+    }
+    function compScore(cur, avg){
+      if(!isFinite(cur) || !isFinite(avg)) return `—`;
+      const perc = ((cur-avg)/avg)*100;
+      const tag = Math.abs(perc)<=5 ? 'dentro da média' : (perc< -5 ? 'pior que a média' : 'melhor que a média');
+      const chip = perc< -5 ? 'chip-bad' : (Math.abs(perc)<=5 ? 'chip-warn' : 'chip-good');
+      return `<div class="score-chip ${chip}">Score: ${cur} · média ${Math.round(avg)} · ${perc>0?'+':''}${perc.toFixed(1)}% · <b>${tag}</b></div>`;
+    }
+
+    panel.innerHTML = `
+      <b>Comparativo pessoal</b> de <b>${current.pilotId}</b> (n=${prev.length} execuções prévias neste dispositivo):
+      <div class="grid cols-2" style="margin-top:8px">
+        ${compRT('Go/No-Go (RT mediano)', current.gng_medianRT, avg_gng)}
+        ${compRT('PVT (RT mediano)', current.pvt_medianRT, avg_pvt)}
+        ${compACC('Stroop (acurácia)', +current.stroop_acc, avg_stroop)}
+        ${compScore(current.score, avg_score)}
+      </div>
+      <p class="small" style="margin-top:6px">Critério: “dentro da média” se variação ≤ 5%; acima disso indica “melhor/pior que a média”.</p>
+    `;
+  }
+
+  function setUI(title,desc,sym){
+    $('#phaseTitle').textContent=title;
+    $('#phaseDesc').innerHTML=desc;
+    $('#stimulus').textContent=sym;
+    $('#stimulus').style.color='#e5e7eb';
+  }
+
+  // ---- math helpers ----
+  function avg(a){ if(!a||!a.length) return NaN; return a.reduce((p,c)=>p+c,0)/a.length; }
+  function quantile(a,q){ if(!a||!a.length) return NaN; const b=[...a].sort((x,y)=>x-y); const i=(b.length-1)*q; const lo=Math.floor(i), hi=Math.ceil(i); if(lo===hi) return b[lo]; return b[lo]*(hi-i)+b[hi]*(i-lo); }
+  function clamp(x,a,b){ return Math.max(a,Math.min(b,x)); }
+  function scaleInv(x,good,bad){ if(!isFinite(x)) return 0; const t = clamp((x-good)/(bad-good),0,1); return 1-t; }
+  function round0(x){ return isFinite(x)? Math.round(x) : ''; }
+  function num(x,dec=2){ return isFinite(x)? (+x).toFixed(dec) : ''; }
+
+})();
+</script>
+</body>
+</html>
